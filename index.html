@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>🅿 חניית המחשבות</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #1e2d4a;
+  --bg2: #253558;
+  --amber: #f5c842;
+  --amber-glow: rgba(245,200,66,0.3);
+  --amber-dim: rgba(245,200,66,0.12);
+  --teal: #2AB3B1;
+  --pink: #C0445A;
+  --purple: #9b5de5;
+  --blue: #4cc9f0;
+  --orange: #f77f00;
+  --white: #f0eef8;
+  --white-dim: rgba(240,238,248,0.65);
+  --white-faint: rgba(240,238,248,0.1);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body {
+  background: #c8dff0;
+  color: #1a2840;
+  font-family: 'Heebo', sans-serif;
+  direction: rtl;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ——— PARKING LOT BG ——— */
+.parking-bg {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 100% 80% at 50% 0%, #e8f4f8 0%, transparent 55%),
+    radial-gradient(ellipse 70% 60% at 10% 100%, #d6eef5 0%, transparent 50%),
+    radial-gradient(ellipse 60% 50% at 90% 80%, #dce8f8 0%, transparent 45%),
+    linear-gradient(170deg, #c8dff0 0%, #d4e8f2 30%, #cce0ec 60%, #bdd4e8 100%);
+  z-index: 0;
+}
+.parking-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(42,179,177,0.12) 0%, transparent 35%),
+    radial-gradient(circle at 80% 70%, rgba(155,93,229,0.08) 0%, transparent 30%),
+    radial-gradient(circle at 55% 90%, rgba(245,200,66,0.1) 0%, transparent 25%);
+}
+.lane-line {
+  position: fixed;
+  bottom: 0;
+  width: 2px;
+  height: 22%;
+  background: linear-gradient(transparent, rgba(26,92,122,0.07), rgba(26,92,122,0.04));
+  z-index: 0;
+}
+.lane-line:nth-child(2){left:25%;}
+.lane-line:nth-child(3){left:50%;}
+.lane-line:nth-child(4){left:75%;}
+
+/* Lamp posts */
+.lamp {
+  position: fixed;
+  top: 0;
+  width: 2px;
+  height: 40%;
+  background: linear-gradient(rgba(26,92,122,0.05), transparent);
+  z-index: 0;
+}
+.lamp::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  background: #e8a800;
+  border-radius: 50%;
+  box-shadow: 0 0 20px 10px rgba(232,168,0,0.2), 0 0 50px 25px rgba(232,168,0,0.08);
+  animation: lampFlicker 8s ease-in-out infinite;
+}
+@keyframes lampFlicker {
+  0%,100%{opacity:1;} 94%{opacity:1;} 95%{opacity:0.7;} 96%{opacity:1;} 97%{opacity:0.8;} 98%{opacity:1;}
+}
+.lamp-l{left:12%;}
+.lamp-r{right:12%;}
+
+/* ——— SCREENS ——— */
+.screen {
+  display: none;
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  padding: 30px 22px 50px;
+  max-width: 620px;
+  margin: 0 auto;
+}
+.screen.active {
+  display: flex;
+  flex-direction: column;
+  animation: screenIn 0.45s cubic-bezier(0.22,1,0.36,1);
+}
+@keyframes screenIn {
+  from{opacity:0;transform:translateY(28px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* ——— PARKING ANIMATION OVERLAY ——— */
+#park-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15,25,48,0.96);
+  backdrop-filter: blur(8px);
+  z-index: 200;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+}
+#park-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+.park-road {
+  width: 340px;
+  height: 130px;
+  position: relative;
+  border-bottom: 3px solid rgba(245,200,66,0.3);
+}
+.park-spot {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 110px;
+  height: 110px;
+  border: 3px solid rgba(245,200,66,0.15);
+  border-bottom: none;
+  transition: border-color 0.8s 2.3s, box-shadow 0.8s 2.3s;
+}
+.park-spot.lit {
+  border-color: rgba(245,200,66,0.85);
+  box-shadow: 0 0 20px rgba(245,200,66,0.3), inset 0 0 20px rgba(245,200,66,0.06);
+}
+.park-spot-number {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(245,200,66,0.2);
+  font-size: 1.4rem;
+  font-weight: 900;
+  transition: color 0.8s 2.3s;
+}
+.park-spot-number.lit { color: rgba(245,200,66,0.7); }
+
+.car-emoji {
+  position: absolute;
+  right: -130px;
+  bottom: 12px;
+  font-size: 3.5rem;
+  filter: drop-shadow(0 0 12px rgba(245,200,66,0.6));
+  animation: driveCar 2.8s cubic-bezier(0.25,0.46,0.45,0.94) forwards;
+}
+@keyframes driveCar {
+  0%{right:-130px;}
+  75%{right:calc(50% - 52px);}
+  88%{right:calc(50% - 48px);}
+  100%{right:calc(50% - 52px);}
+}
+.car-lights {
+  position: absolute;
+  right: 100px;
+  bottom: 18px;
+  width: 0;
+  height: 0;
+  box-shadow: 60px 0 40px 20px rgba(245,200,66,0.2), 80px 0 60px 30px rgba(245,200,66,0.1);
+  animation: lightsOff 0.5s 2.4s forwards;
+}
+@keyframes lightsOff { to{ box-shadow: none; } }
+
+.park-msg {
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--amber);
+  text-shadow: 0 0 20px rgba(245,200,66,0.5);
+  opacity: 0;
+  animation: fadeUpIn 0.6s 3.1s forwards;
+  text-align: center;
+}
+.park-sub {
+  font-size: 1.1rem;
+  color: #3a5570;
+  opacity: 0;
+  animation: fadeUpIn 0.6s 3.4s forwards;
+  text-align: center;
+}
+@keyframes fadeUpIn { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+
+/* ——— TYPOGRAPHY ——— */
+.logo {
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo-badge {
+  background: #1a5c7a;
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 900;
+  padding: 6px 12px;
+  border-radius: 8px;
+  letter-spacing: 1px;
+}
+.logo-title {
+  font-size: 2.4rem;
+  font-weight: 900;
+  color: #1a5c7a;
+  letter-spacing: -1px;
+}
+.subtitle {
+  font-size: 1.15rem;
+  color: #3a5570;
+  margin-bottom: 30px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.section-title {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #1a4a65;
+  margin-bottom: 10px;
+}
+.section-desc {
+  font-size: 1.15rem;
+  color: #3a5570;
+  line-height: 1.75;
+  margin-bottom: 28px;
+}
+
+/* ——— INPUTS ——— */
+.thought-input {
+  width: 100%;
+  background: rgba(255,255,255,0.7);
+  border: 1.5px solid rgba(26,92,122,0.2);
+  border-radius: 14px;
+  padding: 20px;
+  color: #1a2840;
+  font-family: 'Heebo', sans-serif;
+  font-size: 1.3rem;
+  resize: none;
+  outline: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  direction: rtl;
+  line-height: 1.65;
+  backdrop-filter: blur(6px);
+}
+.thought-input:focus {
+  border-color: #1a5c7a;
+  box-shadow: 0 0 20px rgba(26,92,122,0.12);
+}
+.thought-input::placeholder { color: rgba(26,40,64,0.3); }
+
+/* ——— BUTTONS ——— */
+.btn {
+  padding: 16px 28px;
+  border: none;
+  border-radius: 12px;
+  font-family: 'Heebo', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.btn-amber {
+  background: #1a5c7a;
+  color: #fff;
+  width: 100%;
+  margin-top: 18px;
+}
+.btn-amber:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(26,92,122,0.35); }
+.btn-outline {
+  background: rgba(255,255,255,0.5);
+  border: 1.5px solid rgba(26,92,122,0.25);
+  color: #1a5c7a;
+  width: 100%;
+  margin-top: 12px;
+}
+.btn-outline:hover { background: rgba(255,255,255,0.75); }
+.btn-teal { background: var(--teal); color: #fff; width: 100%; }
+.btn-teal:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(42,179,177,0.35); }
+.btn-purple { background: var(--purple); color: #fff; width: 100%; }
+.btn-purple:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(155,93,229,0.35); }
+.btn-blue { background: var(--blue); color: #fff; width: 100%; }
+.btn-blue:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(76,201,240,0.35); }
+.btn-ghost {
+  background: rgba(255,255,255,0.4);
+  border: 1.5px solid rgba(26,92,122,0.15);
+  color: #3a5570;
+  width: 100%;
+  margin-top: 10px;
+  font-size: 1rem;
+}
+.btn-ghost:hover { background: rgba(255,255,255,0.65); }
+.btn-back {
+  background: none;
+  border: none;
+  color: #3a5570;
+  font-family: 'Heebo', sans-serif;
+  font-size: 1.05rem;
+  cursor: pointer;
+  padding: 6px 0;
+  margin-bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-back:hover { color: #1a2840; }
+
+/* ——— THOUGHT CARD ——— */
+.thought-card {
+  background: rgba(255,255,255,0.6);
+  border: 1.5px solid rgba(26,92,122,0.15);
+  border-radius: 14px;
+  padding: 20px 22px;
+  margin-bottom: 28px;
+  position: relative;
+  backdrop-filter: blur(6px);
+}
+.thought-card-label {
+  position: absolute;
+  top: -11px;
+  right: 14px;
+  background: #1a5c7a;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 2px 10px;
+  border-radius: 6px;
+  letter-spacing: 1px;
+}
+.thought-card-text {
+  font-size: 1.15rem;
+  color: #1a2840;
+  line-height: 1.65;
+  font-style: italic;
+}
+
+/* ——— TOOLS GRID ——— */
+.tools-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.tool-card {
+  background: rgba(255,255,255,0.55);
+  border: 1.5px solid rgba(26,92,122,0.12);
+  border-radius: 16px;
+  padding: 26px 16px 20px;
+  color: #1a2840;
+  font-family: 'Heebo', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  line-height: 1.4;
+  backdrop-filter: blur(4px);
+}
+.tool-icon { font-size: 2.4rem; }
+.tool-card.t-mindful:hover { border-color: var(--purple); background: rgba(155,93,229,0.08); transform: translateY(-3px); box-shadow: 0 10px 30px rgba(155,93,229,0.2); }
+.tool-card.t-date:hover { border-color: var(--teal); background: rgba(42,179,177,0.08); transform: translateY(-3px); box-shadow: 0 10px 30px rgba(42,179,177,0.2); }
+.tool-card.t-tolerance:hover { border-color: var(--orange); background: rgba(247,127,0,0.08); transform: translateY(-3px); box-shadow: 0 10px 30px rgba(247,127,0,0.2); }
+.tool-card.t-breathing:hover { border-color: var(--blue); background: rgba(76,201,240,0.08); transform: translateY(-3px); box-shadow: 0 10px 30px rgba(76,201,240,0.2); }
+
+/* ——— MINDFULNESS ——— */
+.mindful-scene {
+  position: relative;
+  width: 100%;
+  height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0 20px;
+}
+.thought-bubble {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(155,93,229,0.25), rgba(100,40,200,0.1));
+  border: 2px solid rgba(155,93,229,0.45);
+  box-shadow: 0 0 50px rgba(155,93,229,0.2), inset 0 0 40px rgba(155,93,229,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  text-align: center;
+  font-size: 1rem;
+  color: #1a2840;
+  line-height: 1.5;
+  animation: floatBubble 5s ease-in-out infinite;
+  position: relative;
+  z-index: 2;
+}
+.thought-bubble::before {
+  content: '';
+  position: absolute;
+  bottom: -18px;
+  right: 35px;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: rgba(155,93,229,0.2);
+  border: 1.5px solid rgba(155,93,229,0.35);
+  animation: floatBubble 5s ease-in-out infinite 0.5s;
+}
+.thought-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -36px;
+  right: 48px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: rgba(155,93,229,0.15);
+  border: 1px solid rgba(155,93,229,0.3);
+  animation: floatBubble 5s ease-in-out infinite 1s;
+}
+@keyframes floatBubble {
+  0%,100%{transform:translateY(0) rotate(-1.5deg);}
+  50%{transform:translateY(-18px) rotate(1.5deg);}
+}
+
+/* Orbiting particles */
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.p1{width:8px;height:8px;background:rgba(155,93,229,0.5);animation:orbit1 9s linear infinite;}
+.p2{width:5px;height:5px;background:rgba(155,93,229,0.35);animation:orbit1 12s linear infinite reverse;}
+.p3{width:10px;height:10px;background:rgba(100,40,200,0.4);animation:orbit2 7s linear infinite 2s;}
+.p4{width:4px;height:4px;background:rgba(200,160,255,0.5);animation:orbit2 15s linear infinite reverse 1s;}
+.p5{width:6px;height:6px;background:rgba(155,93,229,0.3);animation:orbit3 11s linear infinite 3s;}
+
+@keyframes orbit1 {
+  from{transform:rotate(0deg) translateX(120px) rotate(0deg);}
+  to{transform:rotate(360deg) translateX(120px) rotate(-360deg);}
+}
+@keyframes orbit2 {
+  from{transform:rotate(120deg) translateX(100px) rotate(-120deg);}
+  to{transform:rotate(480deg) translateX(100px) rotate(-480deg);}
+}
+@keyframes orbit3 {
+  from{transform:rotate(240deg) translateX(140px) rotate(-240deg);}
+  to{transform:rotate(600deg) translateX(140px) rotate(-600deg);}
+}
+
+.mindful-dots {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+.m-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: rgba(155,93,229,0.25);
+  border: 1.5px solid rgba(155,93,229,0.4);
+  transition: all 0.4s;
+}
+.m-dot.active {
+  background: var(--purple);
+  box-shadow: 0 0 12px rgba(155,93,229,0.7);
+  transform: scale(1.3);
+}
+.mindful-prompt {
+  font-size: 1.4rem;
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.75;
+  color: #1a2840;
+  min-height: 90px;
+  transition: opacity 0.6s;
+  white-space: pre-line;
+  margin-bottom: 24px;
+}
+
+/* ——— DATE / PERMIT ——— */
+.date-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.date-field label {
+  display: block;
+  font-size: 1rem;
+  color: #3a5570;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+.date-field input {
+  width: 100%;
+  background: rgba(255,255,255,0.7);
+  border: 1.5px solid rgba(42,179,177,0.35);
+  border-radius: 10px;
+  padding: 14px 14px;
+  color: #1a2840;
+  font-family: 'Heebo', sans-serif;
+  font-size: 1.15rem;
+  outline: none;
+  text-align: center;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  direction: ltr;
+}
+.date-field input:focus { border-color: var(--teal); box-shadow: 0 0 15px rgba(42,179,177,0.2); }
+
+.permit-wrap {
+  display: none;
+  justify-content: center;
+  margin: 22px 0 10px;
+}
+.permit-wrap.show { display: flex; animation: stampIn 0.55s cubic-bezier(0.175,0.885,0.32,1.275); }
+@keyframes stampIn {
+  0%{transform:scale(3) rotate(-20deg);opacity:0;}
+  65%{transform:scale(0.93) rotate(3deg);opacity:1;}
+  100%{transform:scale(1) rotate(0deg);}
+}
+
+.permit {
+  background: #f5f0d2;
+  color: #2a1a00;
+  border: 3px dashed #c8a900;
+  border-radius: 12px;
+  padding: 22px 26px 22px;
+  max-width: 310px;
+  width: 100%;
+  font-family: 'Heebo', sans-serif;
+  direction: rtl;
+  position: relative;
+}
+.permit-stamp {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 64px; height: 64px;
+  border: 3px solid rgba(138,0,0,0.5);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: rgba(138,0,0,0.65);
+  text-align: center;
+  line-height: 1.3;
+  transform: rotate(-18deg);
+}
+.permit-title {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #8a0000;
+  text-align: center;
+  letter-spacing: 2px;
+  border-bottom: 2px solid #c8a900;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+.permit-thought-text {
+  font-size: 0.95rem;
+  color: #3a2800;
+  font-style: italic;
+  margin-bottom: 14px;
+  line-height: 1.55;
+}
+.permit-label { font-size: 0.85rem; color: #5a4000; margin-bottom: 4px; }
+.permit-date-val { font-size: 1.3rem; font-weight: 800; color: #8a0000; }
+
+/* ——— TOLERANCE ——— */
+.gauge-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.gauge-outer {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  margin: 10px 0 20px;
+}
+.gauge-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.g-bg { fill:none;stroke:rgba(255,255,255,0.08);stroke-width:18; }
+.g-fill { fill:none;stroke:var(--teal);stroke-width:18;stroke-linecap:round;stroke-dasharray:502;stroke-dashoffset:251;transition:stroke-dashoffset 0.9s cubic-bezier(0.4,0,0.2,1),stroke 0.9s; }
+.gauge-num {
+  position: absolute;
+  top:50%;left:50%;
+  transform: translate(-50%,-50%);
+  font-size: 3.8rem;
+  font-weight: 900;
+  transition: color 0.9s;
+  color: #1a2840;
+}
+.gauge-label {
+  position: absolute;
+  top: 68%;left:50%;
+  transform: translateX(-50%);
+  font-size: 0.85rem;
+  color: #3a5570;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.tol-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(to left, #e63946, #f77f00, #ffd166, #4cc9f0, #2AB3B1);
+  outline: none;
+  margin: 6px 0 14px;
+  cursor: pointer;
+}
+.tol-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 30px;height:30px;
+  border-radius: 50%;
+  background: var(--white);
+  cursor: pointer;
+  border: 3px solid var(--amber);
+  box-shadow: 0 0 15px rgba(255,255,255,0.4);
+  transition: transform 0.2s;
+}
+.tol-range::-webkit-slider-thumb:active { transform: scale(1.2); }
+.tol-labels {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 0.95rem;
+  color: #3a5570;
+  margin-bottom: 20px;
+}
+.tol-feedback {
+  background: rgba(255,255,255,0.6);
+  border-right: 4px solid var(--teal);
+  border-radius: 10px;
+  padding: 20px 20px;
+  font-size: 1.2rem;
+  line-height: 1.75;
+  color: #1a2840;
+  transition: border-color 0.9s;
+  width: 100%;
+  min-height: 100px;
+  backdrop-filter: blur(4px);
+}
+
+/* ——— BREATHING ——— */
+.breath-scene {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.breath-outer {
+  position: relative;
+  width: 280px;
+  height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.b-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid rgba(76,201,240,0.15);
+  transition: transform 4s ease-in-out, opacity 4s ease-in-out;
+}
+.b-ring-1 { width:100%;height:100%; }
+.b-ring-2 { width:78%;height:78%; }
+.b-ring-3 { width:56%;height:56%; }
+.breath-circle {
+  width: 140px; height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 33%, rgba(76,201,240,0.6), rgba(42,179,177,0.2) 70%, transparent);
+  box-shadow: 0 0 50px rgba(76,201,240,0.35), inset 0 0 40px rgba(255,255,255,0.06), inset 0 0 12px rgba(76,201,240,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+  transition: transform 4s ease-in-out, box-shadow 4s ease-in-out;
+}
+.breath-circle::after {
+  content: '';
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.25), transparent 70%);
+  position: absolute;
+  top: 22px; left: 28px;
+}
+.breath-circle.expand {
+  transform: scale(1.55);
+  box-shadow: 0 0 90px rgba(76,201,240,0.6), 0 0 150px rgba(42,179,177,0.25), inset 0 0 40px rgba(255,255,255,0.08);
+}
+.breath-circle.contract {
+  transform: scale(1);
+  box-shadow: 0 0 40px rgba(76,201,240,0.3), inset 0 0 20px rgba(76,201,240,0.1);
+}
+
+.b-phase {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #1a6080;
+  letter-spacing: 0.5px;
+  text-align: center;
+  min-height: 50px;
+}
+.b-count {
+  font-size: 4rem;
+  font-weight: 900;
+  color: rgba(26,96,128,0.7);
+  min-height: 70px;
+  text-align: center;
+  transition: opacity 0.3s;
+}
+.b-tip {
+  text-align:center;
+  color:#3a5570;
+  font-size:1.05rem;
+  line-height:1.65;
+  max-width: 300px;
+  margin-top: 4px;
+}
+
+/* Breath particles */
+.bparticle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: all 4s ease-in-out;
+}
+
+/* ——— GARAGE ——— */
+.garage-list { display: flex; flex-direction: column; gap: 14px; }
+.garage-card {
+  background: rgba(255,255,255,0.6);
+  border: 1.5px solid rgba(26,92,122,0.12);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  animation: slideFromRight 0.4s ease both;
+  backdrop-filter: blur(4px);
+}
+.garage-card:nth-child(1){animation-delay:0.05s;}
+.garage-card:nth-child(2){animation-delay:0.1s;}
+.garage-card:nth-child(3){animation-delay:0.15s;}
+.garage-card:nth-child(4){animation-delay:0.2s;}
+@keyframes slideFromRight {
+  from{transform:translateX(40px);opacity:0;}
+  to{transform:translateX(0);opacity:1;}
+}
+.garage-car-icon { font-size: 2rem; flex-shrink:0; margin-top:2px; }
+.garage-text { font-size:1.1rem;color:#1a2840;line-height:1.6;margin-bottom:8px;font-style:italic; }
+.garage-meta { font-size:0.9rem;color:#3a5570;display:flex;flex-wrap:wrap;gap:12px; }
+.garage-tag { color:var(--teal); }
+.empty-msg { text-align:center;padding:60px 20px;color:#3a5570; }
+.empty-msg .big { font-size:3.5rem;margin-bottom:16px; }
+.empty-msg p { font-size:1.2rem;line-height:1.7; }
+
+/* intro card */
+.info-card {
+  background: rgba(255,255,255,0.55);
+  border: 1px solid rgba(26,92,122,0.12);
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 24px;
+  backdrop-filter: blur(4px);
+}
+.info-card p { font-size:1.15rem;line-height:1.85;color:#3a5570; }
+.info-card strong { color: #1a2840; }
+</style>
+</head>
+<body>
+
+<!-- BG elements -->
+<div class="parking-bg"></div>
+<div class="lane-line"></div>
+<div class="lane-line"></div>
+<div class="lane-line"></div>
+<div class="lamp lamp-l"></div>
+<div class="lamp lamp-r"></div>
+
+<!-- ===================================================
+     PARKING ANIMATION OVERLAY
+     =================================================== -->
+<div id="park-overlay">
+  <div class="park-road">
+    <div class="car-emoji" id="car-emoji">🚗</div>
+    <div class="car-lights"></div>
+    <div class="park-spot" id="park-spot">
+      <div class="park-spot-number" id="park-num">🅿</div>
+    </div>
+  </div>
+  <div class="park-msg">המחשבה חנתה בבטחה 🅿</div>
+  <div class="park-sub">אפשר לנשום. עכשיו בחר/י מה לעשות איתה.</div>
+</div>
+
+<!-- ===================================================
+     SCREEN: HOME
+     =================================================== -->
+<div id="screen-home" class="screen active">
+  <div style="margin-top:16px; margin-bottom:6px;">
+    <div class="logo">
+      <div class="logo-badge">🅿</div>
+      <div class="logo-title">חניית המחשבות</div>
+    </div>
+    <div class="subtitle">כשמחשבה לא נותנת מנוחה — חנה/י אותה פה</div>
+  </div>
+
+  <div class="info-card">
+    <p>לפעמים מחשבה אחת ממשיכה לחזור ולחזור, גם כשאנחנו מנסים לפרוח ממנה.<br><br>
+    <strong>חניית המחשבות</strong> מציעה לה מקום — לא להיפטר ממנה, אלא לתת לה פינה משלה, כדי שתפסיק לתפוס את כל הראש.</p>
+  </div>
+
+  <label style="font-size:1.2rem;font-weight:700;color:#1a5c7a;margin-bottom:10px;display:block;">
+    ✍️ מה המחשבה שלא עוזבת אותך?
+  </label>
+  <p style="font-size:1.05rem;color:#3a5570;margin-bottom:12px;line-height:1.65;">
+    כתוב/י אותה כאן, בדיוק כפי שהיא מגיעה — בלי לסנן ובלי לשפוט:
+  </p>
+
+  <textarea id="thought-input" class="thought-input" rows="5"
+    placeholder='למשל: "אני לא מוכן לבחינה, כולם יצליחו חוץ ממני..."'></textarea>
+
+  <button class="btn btn-amber" onclick="parkThought()">🚗 חנה/י את המחשבה</button>
+  <button class="btn btn-outline" onclick="goGarage()">🏪 לגראז׳ שלי (מחשבות חנויות)</button>
+</div>
+
+<!-- ===================================================
+     SCREEN: TOOLS
+     =================================================== -->
+<div id="screen-tools" class="screen">
+  <button class="btn-back" onclick="showScreen('home')">← חזרה</button>
+
+  <div class="thought-card">
+    <div class="thought-card-label">🅿 חנויה</div>
+    <div class="thought-card-text" id="tools-thought-text"></div>
+  </div>
+
+  <p style="font-size:1.15rem;color:#3a5570;line-height:1.75;margin-bottom:22px;">
+    המחשבה חנתה בבטחה 🌿<br>
+    בחר/י כלי שיעזור לך להתמודד איתה עכשיו:
+  </p>
+
+  <div class="tools-grid">
+    <button class="tool-card t-mindful" onclick="showScreen('mindfulness')">
+      <div class="tool-icon">🧘</div>
+      מיינדפולנס למחשבות
+    </button>
+    <button class="tool-card t-date" onclick="showScreen('date')">
+      <div class="tool-icon">📅</div>
+      קבע/י דייט עם המחשבה
+    </button>
+    <button class="tool-card t-tolerance" onclick="showScreen('tolerance')">
+      <div class="tool-icon">🌡️</div>
+      עד כמה זה נסבל?
+    </button>
+    <button class="tool-card t-breathing" onclick="showScreen('breathing')">
+      <div class="tool-icon">🌬️</div>
+      תרגיל נשימה
+    </button>
+  </div>
+
+  <button class="btn btn-ghost" onclick="goGarage()">🏪 לגראז׳ שלי</button>
+</div>
+
+<!-- ===================================================
+     SCREEN: MINDFULNESS
+     =================================================== -->
+<div id="screen-mindfulness" class="screen">
+  <button class="btn-back" onclick="showScreen('tools')">← חזרה לכלים</button>
+
+  <div class="section-title">🧘 מיינדפולנס למחשבות</div>
+  <div class="section-desc">
+    לא צריך לגרש את המחשבה. רק להסתכל עליה מבחוץ — בסקרנות ובלי שיפוט.
+  </div>
+
+  <div class="mindful-scene">
+    <div class="particle p1"></div>
+    <div class="particle p2"></div>
+    <div class="particle p3"></div>
+    <div class="particle p4"></div>
+    <div class="particle p5"></div>
+    <div class="thought-bubble" id="mindful-bubble-text">
+      <span id="bubble-inner"></span>
+    </div>
+  </div>
+
+  <div class="mindful-dots" id="mindful-dots"></div>
+  <div class="mindful-prompt" id="mindful-prompt"></div>
+
+  <button class="btn btn-purple" id="mindful-btn" onclick="nextMindful()">הבנתי, המשך ←</button>
+  <button class="btn btn-ghost" onclick="showScreen('tools')">סיימתי בינתיים</button>
+</div>
+
+<!-- ===================================================
+     SCREEN: DATE
+     =================================================== -->
+<div id="screen-date" class="screen">
+  <button class="btn-back" onclick="showScreen('tools')">← חזרה לכלים</button>
+
+  <div class="section-title">📅 דייט עם המחשבה</div>
+  <div class="section-desc">
+    קבע/י זמן מוגדר לחשוב על זה — ועד אז, המחשבה נשארת חנויה פה.
+  </div>
+
+  <div class="thought-card" style="margin-bottom:22px;">
+    <div class="thought-card-label">🅿 חנויה</div>
+    <div class="thought-card-text" id="date-thought-text" style="font-size:1.05rem;"></div>
+  </div>
+
+  <p style="font-size:1.2rem;font-weight:700;color:#1a2840;margin-bottom:16px;">
+    📌 מתי תחזור/י לחשוב על זה?
+  </p>
+
+  <div class="date-inputs">
+    <div class="date-field">
+      <label>📆 תאריך</label>
+      <input type="date" id="date-input">
+    </div>
+    <div class="date-field">
+      <label>🕐 שעה</label>
+      <input type="time" id="time-input">
+    </div>
+  </div>
+
+  <p style="font-size:1.05rem;color:#3a5570;line-height:1.75;margin-bottom:20px;">
+    ברגע שקובעים דייט, המוח מבין: <strong style="color:#1a2840;">"יש זמן לזה"</strong> — ולא חייבים לפתור את זה עכשיו.
+  </p>
+
+  <button class="btn btn-teal" onclick="createPermit()">📋 צור/י תעודת חניה</button>
+
+  <div class="permit-wrap" id="permit-wrap">
+    <div class="permit" id="permit">
+      <div class="permit-stamp">תעודת<br>חניה<br>מאושרת</div>
+      <div class="permit-title">🅿 תעודת חניה</div>
+      <div class="permit-thought-text" id="permit-thought"></div>
+      <div class="permit-label">נקבע מועד לחשיבה ב:</div>
+      <div class="permit-date-val" id="permit-date"></div>
+    </div>
+  </div>
+
+  <button class="btn btn-ghost" id="date-back-btn" style="display:none;" onclick="showScreen('tools')">חזרה לכלים ←</button>
+</div>
+
+<!-- ===================================================
+     SCREEN: TOLERANCE
+     =================================================== -->
+<div id="screen-tolerance" class="screen">
+  <button class="btn-back" onclick="showScreen('tools')">← חזרה לכלים</button>
+
+  <div class="section-title">🌡️ עד כמה זה נסבל?</div>
+  <div class="section-desc">
+    כשנותנים שם ומספר לתחושה — היא מרגישה פחות מכריעה.
+  </div>
+
+  <div class="gauge-scene">
+    <div class="gauge-outer">
+      <svg class="gauge-svg" viewBox="0 0 180 180">
+        <circle class="g-bg" cx="90" cy="90" r="80"/>
+        <circle class="g-fill" id="g-fill" cx="90" cy="90" r="80"/>
+      </svg>
+      <div class="gauge-num" id="gauge-num">5</div>
+      <div class="gauge-label" id="gauge-label">בינוני</div>
+    </div>
+
+    <div class="tol-labels">
+      <span>1 – כמעט ולא</span>
+      <span>10 – בלתי נסבל</span>
+    </div>
+    <input type="range" class="tol-range" id="tol-range" min="1" max="10" value="5"
+      oninput="updateTolerance(this.value)">
+
+    <div class="tol-feedback" id="tol-feedback">
+      הזז/י את הסרגל כדי לאמוד את העוצמה
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================
+     SCREEN: BREATHING
+     =================================================== -->
+<div id="screen-breathing" class="screen">
+  <button class="btn-back" onclick="showScreen('tools')">← חזרה לכלים</button>
+
+  <div class="section-title">🌬️ תרגיל נשימה</div>
+  <div class="section-desc">
+    נשימה איטית מאטה את מערכת העצבים ומרגיעה את הגוף. עקוב/י אחרי העיגול.
+  </div>
+
+  <div class="breath-scene">
+    <div class="breath-outer" id="breath-outer">
+      <div class="b-ring b-ring-1" id="bring1"></div>
+      <div class="b-ring b-ring-2" id="bring2"></div>
+      <div class="b-ring b-ring-3" id="bring3"></div>
+
+      <!-- breath particles -->
+      <div class="bparticle" id="bp1" style="width:10px;height:10px;background:rgba(76,201,240,0.6);top:50%;left:50%;"></div>
+      <div class="bparticle" id="bp2" style="width:7px;height:7px;background:rgba(42,179,177,0.5);top:50%;left:50%;"></div>
+      <div class="bparticle" id="bp3" style="width:12px;height:12px;background:rgba(76,201,240,0.4);top:50%;left:50%;"></div>
+      <div class="bparticle" id="bp4" style="width:6px;height:6px;background:rgba(200,240,255,0.5);top:50%;left:50%;"></div>
+      <div class="bparticle" id="bp5" style="width:9px;height:9px;background:rgba(76,201,240,0.3);top:50%;left:50%;"></div>
+      <div class="bparticle" id="bp6" style="width:8px;height:8px;background:rgba(42,179,177,0.6);top:50%;left:50%;"></div>
+
+      <div class="breath-circle" id="breath-circle"></div>
+    </div>
+
+    <div class="b-phase" id="b-phase">לחץ/י להתחיל</div>
+    <div class="b-count" id="b-count"></div>
+
+    <button class="btn btn-blue" id="breath-btn" onclick="toggleBreathing()">▶ התחל/י נשימה</button>
+
+    <p class="b-tip">4 שניות שאיפה · 4 שניות החזקה · 4 שניות נשיפה<br>
+    3 סיבובים = כ־40 שניות של שקט</p>
+  </div>
+</div>
+
+<!-- ===================================================
+     SCREEN: GARAGE
+     =================================================== -->
+<div id="screen-garage" class="screen">
+  <button class="btn-back" onclick="showScreen('home')">← חזרה</button>
+
+  <div class="section-title">🏪 הגראז׳ שלי</div>
+  <p style="font-size:1.1rem;color:#3a5570;margin-bottom:24px;">
+    כל המחשבות שחנייה כאן, ממתינות בבטחה:
+  </p>
+
+  <div class="garage-list" id="garage-list"></div>
+</div>
+
+<!-- ===================================================
+     JAVASCRIPT
+     =================================================== -->
+<script>
+// ======= STATE =======
+let currentThought = '';
+let parkedThoughts = JSON.parse(localStorage.getItem('itc_thoughts') || '[]');
+let breathingActive = false;
+let breathInterval = null;
+let mindfulIdx = 0;
+
+const MINDFUL_STEPS = [
+  'שים/י לב: יש לך את המחשבה הזו.\nזה לא אומר שהיא אמת — זה רק מחשבה.',
+  'אתה/את לא המחשבה.\nאתה/את האדם שמסתכל/ת עליה מבחוץ.',
+  'אפשר לתת למחשבה להיות שם,\nבלי להילחם בה ובלי לברוח ממנה.',
+  'המחשבה היא כמו עב על שמיים.\nהשמיים — שהם אתה/את — נשארים.',
+  '✨ עשית/עשית משהו חשוב:\nנתת למחשבה מקום, בלי שהיא שלטה בך.'
+];
+
+const TOL_LABELS = ['','כמעט ולא','מאוד נמוך','נמוך','בינוני-נמוך','בינוני','בינוני-גבוה','גבוה','קשה','כבד מאוד','מכריע'];
+const TOL_FEEDBACK = [
+  '',
+  'כמעט ולא מפריע. טוב שאתה/את מודע/ת לזה — זה מראה על מודעות.',
+  'נמוך מאוד. המחשבה לא שולטת בך ברגע זה.',
+  'נסבל. יש בך מקום להתמודד. ✓',
+  'בינוני-נמוך. אפשר לנשום ולהמשיך. תרגיל הנשימה יכול לעזור.',
+  'בינוני. המחשבה קיימת אבל לא משתקת. מצוין שאתה/את מודע/ת לה.',
+  'בינוני-גבוה. קצת כבד. נסה/י את תרגיל הנשימה או המיינדפולנס.',
+  'גבוה. המחשבה מתרוצצת. כדאי לנשום, ואולי לדבר עם מישהו.',
+  'קשה. זה הרבה לשאת לבד. כדאי לא להישאר עם זה לבד.',
+  'כבד מאוד. אתה/את עמוס/ה. חשוב לדבר עם מישהו שסומכים עליו.',
+  'מכריע. זה מעבר למה שצריך לשאת לבד — פנה/י לעזרה עכשיו.'
+];
+const TOL_COLORS = ['','#2AB3B1','#2AB3B1','#2AB3B1','#4cc9f0','#ffd166','#ffd166','#f77f00','#f77f00','#e63946','#e63946'];
+
+// ======= NAVIGATION =======
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const sc = document.getElementById('screen-' + name);
+  if (sc) { sc.classList.add('active'); window.scrollTo(0, 0); }
+
+  if (name === 'tools') initTools();
+  if (name === 'mindfulness') initMindfulness();
+  if (name === 'date') initDate();
+  if (name === 'tolerance') initTolerance();
+  if (name === 'breathing') initBreathing();
+  if (name === 'garage') renderGarage();
+}
+
+function goGarage() { showScreen('garage'); }
+
+// ======= HOME: PARK =======
+function parkThought() {
+  const input = document.getElementById('thought-input');
+  const val = input.value.trim();
+  if (!val) {
+    input.style.borderColor = 'var(--pink)';
+    input.style.boxShadow = '0 0 20px rgba(192,68,90,0.2)';
+    input.placeholder = 'כתוב/י את המחשבה קודם...';
+    setTimeout(() => { input.style.borderColor=''; input.style.boxShadow=''; }, 2500);
+    return;
+  }
+
+  currentThought = val;
+  parkedThoughts.unshift({ text: val, at: new Date().toISOString(), dateScheduled: null, tolerance: null });
+  save();
+
+  // Show overlay — reset animation by cloning
+  const car = document.getElementById('car-emoji');
+  const clone = car.cloneNode(true);
+  car.parentNode.replaceChild(clone, car);
+
+  const spot = document.getElementById('park-spot');
+  const num = document.getElementById('park-num');
+  spot.classList.remove('lit');
+  num.classList.remove('lit');
+
+  const overlay = document.getElementById('park-overlay');
+  overlay.classList.add('show');
+
+  setTimeout(() => { spot.classList.add('lit'); num.classList.add('lit'); }, 2600);
+
+  setTimeout(() => {
+    overlay.classList.remove('show');
+    input.value = '';
+    showScreen('tools');
+  }, 4300);
+}
+
+// ======= TOOLS =======
+function initTools() {
+  const el = document.getElementById('tools-thought-text');
+  if (el) el.textContent = '"' + trunc(currentThought || 'המחשבה שלך', 130) + '"';
+}
+
+// ======= MINDFULNESS =======
+function initMindfulness() {
+  mindfulIdx = 0;
+  const bubble = document.getElementById('bubble-inner');
+  if (bubble) bubble.textContent = trunc(currentThought || 'המחשבה שלך', 55);
+  buildDots();
+  renderMindfulStep(0);
+}
+
+function buildDots() {
+  const wrap = document.getElementById('mindful-dots');
+  if (!wrap) return;
+  wrap.innerHTML = MINDFUL_STEPS.map((_,i) => `<div class="m-dot${i===0?' active':''}" id="md${i}"></div>`).join('');
+}
+
+function renderMindfulStep(i) {
+  const el = document.getElementById('mindful-prompt');
+  if (!el) return;
+  el.style.opacity = 0;
+  setTimeout(() => { el.textContent = MINDFUL_STEPS[i] || ''; el.style.opacity = 1; }, 350);
+  MINDFUL_STEPS.forEach((_,j) => {
+    const d = document.getElementById('md'+j);
+    if (d) d.className = 'm-dot' + (j===i?' active':'');
+  });
+  const btn = document.getElementById('mindful-btn');
+  if (btn) btn.textContent = i < MINDFUL_STEPS.length - 1 ? 'הבנתי, המשך ←' : '✓ סיימתי את התרגיל';
+}
+
+function nextMindful() {
+  if (mindfulIdx < MINDFUL_STEPS.length - 1) {
+    mindfulIdx++;
+    renderMindfulStep(mindfulIdx);
+  } else {
+    showScreen('tools');
+  }
+}
+
+// ======= DATE =======
+function initDate() {
+  const el = document.getElementById('date-thought-text');
+  if (el) el.textContent = '"' + trunc(currentThought || 'המחשבה שלך', 100) + '"';
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  const di = document.getElementById('date-input');
+  const ti = document.getElementById('time-input');
+  if (di) di.value = tomorrow.toISOString().split('T')[0];
+  if (ti) ti.value = '20:00';
+  document.getElementById('permit-wrap').classList.remove('show');
+  document.getElementById('date-back-btn').style.display = 'none';
+}
+
+function createPermit() {
+  const dv = document.getElementById('date-input').value;
+  const tv = document.getElementById('time-input').value;
+  if (!dv || !tv) { alert('בחר/י תאריך ושעה'); return; }
+
+  const dt = new Date(dv + 'T' + tv);
+  const days = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+  const months = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+  const str = `יום ${days[dt.getDay()]}, ${dt.getDate()} ב${months[dt.getMonth()]} בשעה ${tv}`;
+
+  document.getElementById('permit-thought').textContent = '"' + trunc(currentThought, 80) + '"';
+  document.getElementById('permit-date').textContent = str;
+
+  if (parkedThoughts[0]) { parkedThoughts[0].dateScheduled = str; save(); }
+
+  const pw = document.getElementById('permit-wrap');
+  pw.classList.add('show');
+  document.getElementById('date-back-btn').style.display = 'flex';
+  setTimeout(() => pw.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+}
+
+// ======= TOLERANCE =======
+function initTolerance() {
+  const sl = document.getElementById('tol-range');
+  if (sl) { sl.value = 5; updateTolerance(5); }
+}
+
+function updateTolerance(v) {
+  v = parseInt(v);
+  const circ = 2 * Math.PI * 80; // 502.65
+  const fill = document.getElementById('g-fill');
+  fill.style.strokeDashoffset = circ - (v / 10) * circ;
+  fill.style.stroke = TOL_COLORS[v];
+  document.getElementById('gauge-num').textContent = v;
+  document.getElementById('gauge-num').style.color = TOL_COLORS[v];
+  document.getElementById('gauge-label').textContent = TOL_LABELS[v];
+  document.getElementById('tol-feedback').textContent = TOL_FEEDBACK[v];
+  document.getElementById('tol-feedback').style.borderColor = TOL_COLORS[v];
+
+  if (parkedThoughts[0]) { parkedThoughts[0].tolerance = v; save(); }
+}
+
+// ======= BREATHING =======
+let breathPhaseIdx = 0;
+const PHASES = [
+  { label: 'שאיפה...', dur: 4, expand: true },
+  { label: 'החזקה...', dur: 4, expand: true },
+  { label: 'נשיפה...', dur: 4, expand: false }
+];
+
+function initBreathing() {
+  stopBreathing();
+  document.getElementById('b-phase').textContent = 'לחץ/י להתחיל';
+  document.getElementById('b-count').textContent = '';
+  document.getElementById('breath-btn').textContent = '▶ התחל/י נשימה';
+  const c = document.getElementById('breath-circle');
+  c.className = 'breath-circle';
+}
+
+function toggleBreathing() {
+  if (breathingActive) {
+    stopBreathing();
+  } else {
+    breathingActive = true;
+    breathPhaseIdx = 0;
+    document.getElementById('breath-btn').textContent = '⏸ עצור';
+    runBreathPhase();
+  }
+}
+
+function stopBreathing() {
+  breathingActive = false;
+  if (breathInterval) { clearInterval(breathInterval); breathInterval = null; }
+  initBreathing();
+}
+
+function runBreathPhase() {
+  if (!breathingActive) return;
+  const phase = PHASES[breathPhaseIdx % 3];
+  document.getElementById('b-phase').textContent = phase.label;
+  const circle = document.getElementById('breath-circle');
+  circle.className = 'breath-circle ' + (phase.expand ? 'expand' : 'contract');
+
+  // Animate rings
+  const scale = phase.expand ? 1.3 : 1;
+  ['bring1','bring2','bring3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.style.transition = `transform ${phase.dur}s ease-in-out, opacity ${phase.dur}s ease-in-out`;
+    el.style.transform = `scale(${scale - i*0.05})`;
+    el.style.opacity = phase.expand ? (0.4 - i*0.1) : (0.15 + i*0.05);
+  });
+
+  // Animate breath particles
+  animateBreathParticles(phase.expand);
+
+  let cnt = phase.dur;
+  document.getElementById('b-count').textContent = cnt;
+  if (breathInterval) clearInterval(breathInterval);
+  breathInterval = setInterval(() => {
+    if (!breathingActive) { clearInterval(breathInterval); return; }
+    cnt--;
+    document.getElementById('b-count').textContent = cnt > 0 ? cnt : '';
+    if (cnt <= 0) {
+      clearInterval(breathInterval);
+      breathPhaseIdx++;
+      setTimeout(() => { if (breathingActive) runBreathPhase(); }, 400);
+    }
+  }, 1000);
+}
+
+function animateBreathParticles(expand) {
+  const angles = [0, 60, 120, 180, 240, 300];
+  const radius = expand ? 100 : 5;
+  const ids = ['bp1','bp2','bp3','bp4','bp5','bp6'];
+  ids.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const angle = (angles[i] * Math.PI) / 180;
+    const x = expand ? Math.cos(angle) * radius - 5 : 0;
+    const y = expand ? Math.sin(angle) * radius - 5 : 0;
+    el.style.transition = `transform 3.5s ease-in-out, opacity 3.5s ease-in-out`;
+    el.style.transform = `translate(${x}px, ${y}px)`;
+    el.style.opacity = expand ? 0.7 : 0;
+  });
+}
+
+// ======= GARAGE =======
+function renderGarage() {
+  const list = document.getElementById('garage-list');
+  if (!list) return;
+  if (!parkedThoughts.length) {
+    list.innerHTML = `<div class="empty-msg"><div class="big">🅿</div><p>הגראז׳ ריק עדיין.<br>חנה/י את המחשבה הראשונה שלך.</p></div>`;
+    return;
+  }
+  list.innerHTML = parkedThoughts.map((t, i) => {
+    const d = new Date(t.at);
+    const timeStr = d.toLocaleDateString('he-IL') + ' · ' + d.toLocaleTimeString('he-IL', {hour:'2-digit',minute:'2-digit'});
+    const dtag = t.dateScheduled ? `<span class="garage-tag">📅 ${t.dateScheduled}</span>` : '';
+    const ltag = t.tolerance ? `<span style="color:var(--orange);">🌡️ ${t.tolerance}/10</span>` : '';
+    return `<div class="garage-card" style="animation-delay:${i*0.07}s">
+      <div class="garage-car-icon">🚗</div>
+      <div style="flex:1;">
+        <div class="garage-text">"${trunc(t.text, 110)}"</div>
+        <div class="garage-meta"><span>⏰ ${timeStr}</span>${dtag}${ltag}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ======= UTILS =======
+function trunc(s, n) { return s && s.length > n ? s.slice(0, n) + '...' : (s || ''); }
+function save() { localStorage.setItem('itc_thoughts', JSON.stringify(parkedThoughts)); }
+</script>
+</body>
+</html>
